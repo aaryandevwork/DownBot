@@ -1,4 +1,9 @@
-import { AIMessage, HumanMessage, SystemMessage } from "langchain";
+import {
+  AIMessage,
+  HumanMessage,
+  SystemMessage,
+  AIMessageChunk,
+} from "langchain";
 import {
   createConversation,
   findConversationByIdAndUser,
@@ -17,12 +22,12 @@ import { MCPAdapter } from "@langchain/mcp-adapters";
 import { createAgent } from "langchain";
 
 const adapter = new MCPAdapter({
-    servers : {
-        tavily : {
-            url : env.TAVILY_URL_AND_KEY
-        }
-    }
-})
+  servers: {
+    tavily: {
+      url: env.TAVILY_URL_AND_KEY,
+    },
+  },
+});
 
 const tools = await adapter.listTools();
 
@@ -72,14 +77,14 @@ export async function handleMessage(req, res, next) {
 
   const agent = createAgent({
     model,
-    tools
+    tools,
   });
 
   const stream = await agent.stream(
     {
       messages: [new SystemMessage("your name is downBot"), ...messages],
     },
-    { streamMode: "messages" }
+    { streamMode: "messages" },
   );
 
   // ––––––––––––––––––––– set headers for SSE ––––––––––––––––––––––
@@ -97,12 +102,18 @@ export async function handleMessage(req, res, next) {
 
   let aiChunk = null;
   for await (const [chunk] of stream) {
-    if (aiChunk == null) {
-      aiChunk = chunk;
-    } else {
-      aiChunk = aiChunk.concat(chunk);
+
+    if (chunk instanceof AIMessageChunk) {
+
+      if (aiChunk == null) {
+        aiChunk = chunk;
+      } else {
+        aiChunk = aiChunk.concat(chunk);
+      }
+      res.write(`data: ${JSON.stringify({ chunk: chunk.content })}\n\n`);
+
     }
-    res.write(`data: ${JSON.stringify({ chunk: chunk.content })}\n\n`);
+    
   }
 
   // ––––––––––––––––––––– end of SSE –––––––––––––––––––––
