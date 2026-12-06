@@ -83,7 +83,13 @@ export async function handleMessage(req, res, next) {
 
   const stream = await agent.stream(
     {
-      messages: [new SystemMessage("your name is downBot"), ...messages],
+      messages: [
+        new SystemMessage(`
+        - your name is downBot
+        - Current Date:- ${new Date().toISOString()}
+      `),
+        ...messages,
+      ],
     },
     {
       streamMode: "messages",
